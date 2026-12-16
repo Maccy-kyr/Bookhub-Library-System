@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Bookhub{% endblock %}
+
+{% block body %}
+
+<section class="user-dashboard">
+    <div class="dashboard-welcome">
+        <p class="section-label">USER DASHBOARD</p>
+        <h1>
+            Welcome back,
+            {{ session.get('username', 'Reader') }}!
+        </h1>
+        <p>
+            Discover books, borrow your favorites,
+            and keep track of your reading journey.
+        </p>
+    </div>
+</section>
+
+<section class="user-books-section" id="books">
+    <div class="section-heading">
+
+        <p class="section-label">EXPLORE OUR COLLECTION</p>
+
+        <h1>Available Books</h1>
+
+        <p>Find something interesting to read today.</p>
+
+    </div>
+
+    <div class="book-search-container">
+        <input
+            type="text"
+            id="book-search"
+            placeholder="Search by title, author, or genre..."
+        >
+    </div>
+
+    <div class="user-books-container" id="user-books-container">
+        {% for book in books %}
+            <div class="user-book-card">
+                <p class="book-genre">
+                    {{ book.subject }}
+                </p>
+                <h2>{{ book.title }}</h2>
+                <p>
+                    <strong>Author:</strong>
+                    {{ book.author }}
+                </p>
+                <p>
+                    <strong>Published:</strong>
+                    {{ book.date }}
+                </p>
+
+                <form
+                    action="{{ url_for('borrow_book', book_id=book.id) }}"
+                    method="POST"
+                >
+                    <button type="submit" class="borrow-button">
+                        Borrow Book
+                    </button>
+                </form>
+            </div>
+
+        {% else %}
+
+            <div class="empty-books">
+                <h2>No Books Available</h2>
+                <p>
+                    There are currently no books in the collection.
+                    Please check again later.
+                </p>
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p id="no-search-results" class="empty-message" hidden>
+        No books matched your search.
+    </p>
+
+</section>
+
+<section class="borrowed-section" id="my-books">
+    <div class="section-heading">
+        <p class="section-label">YOUR READING ACTIVITY</p>
+        <h1>My Borrowed Books</h1>
+        <p>
+            Manage your borrowed books and view your borrowing history.
+        </p>
+    </div>
+
+    <div class="borrowed-books-container">
+        {% for borrowed in borrowed_books %}
+            <div class="borrowed-book-card">
+                <p class="book-genre">
+                    {{ borrowed.subject }}
+                </p>
+                <h2>{{ borrowed.title }}</h2>
+                <p>
+                    <strong>Author:</strong>
+                    {{ borrowed.author }}
+                </p>
+                <p>
+                    <strong>Borrowed Date:</strong>
+                    {{ borrowed.borrow_date }}
+                </p>
+                <p>
+                    <strong>Return Date:</strong>
+                    {{ borrowed.return_date or "Not yet returned" }}
+                </p>
+
+                {% if borrowed.status == 'Borrowed' %}
+
+                    <span class="borrow-status active-status">
+                        Currently Borrowed
+                    </span>
+                    <form
+                        action="{{ url_for('return_book', borrow_id=borrowed.borrow_id) }}"
+                        method="POST"
+                        onsubmit="return confirm('Are you sure you want to return this book?');"
+                    >
+                        <button type="submit" class="return-button">
+                            Return Book
+                        </button>
+                    </form>
+
+                {% else %}
+
+                    <span class="borrow-status returned-status">
+                        Returned
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-books">
+                <h2>No Borrowing History</h2>
+
+                <p>
+                    You haven't borrowed any books yet.
+                    Start exploring our collection!
+                </p>
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("book-search");
+    const bookCards = document.querySelectorAll(".user-book-card");
+    const noResults = document.getElementById("no-search-results");
+
+    if (!searchInput) return;
+
+    searchInput.addEventListener("input", function () {
+
+        const searchValue = searchInput.value.toLowerCase().trim();
+
+        let visibleBooks = 0;
+
+        bookCards.forEach(function (card) {
+
+            const bookInformation = card.textContent.toLowerCase();
+
+            if (bookInformation.includes(searchValue)) {
+
+                card.style.display = "";
+
+                visibleBooks++;
+            } 
+            else {
+
+                card.style.display = "none";
+            }
+
+        });
+        if (noResults) {
+
+            noResults.hidden = visibleBooks !== 0;
+
+        }
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

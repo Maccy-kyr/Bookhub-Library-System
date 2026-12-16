@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Bookhub{% endblock %}
+
+{% block body %}
+
+<section class="admin-dashboard">
+
+
+    <div class="dashboard-heading">
+        <div>
+            <p>BOOKHUB MANAGEMENT</p>
+            <h1>Admin Dashboard</h1>
+            <span>
+                Welcome, {{ session.get('username') }}!
+            </span>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="logout-button">
+            Log Out
+        </a>
+    </div>
+
+
+
+    <div class="dashboard-stats">
+        <div class="stat-card">
+
+            <p>Total Books</p>
+
+            <h2 id="total-books">0</h2>
+        </div>
+
+        <div class="stat-card">
+
+            <p>Registered Users</p>
+            <h2 id="total-users">0</h2>
+
+        </div>
+
+        <div class="stat-card">
+
+            <p>Currently Borrowed</p>
+            <h2 id="total-borrowed">0</h2>
+
+        </div>
+    </div>
+
+
+    <div class="admin-panel">
+
+        <h2>Add a New Book</h2>
+
+        <form id="add-book-form">
+            <div class="form-group">
+                <label for="book-title">
+                    Book Title
+                </label>
+                <input
+                    type="text"
+                    id="book-title"
+                    placeholder="Enter book title"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="book-author">
+                    Author
+                </label>
+                <input
+                    type="text"
+                    id="book-author"
+                    placeholder="Enter author"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="book-subject">
+                    Genre / Subject
+                </label>
+                <input
+                    type="text"
+                    id="book-subject"
+                    placeholder="Enter genre"
+                    required
+                >
+            </div>
+
+
+            <div class="form-group">
+                <label for="book-date">
+                    Date
+                </label>
+
+                <input
+                    type="date"
+                    id="book-date"
+                    required
+                >
+            </div>
+
+            <button type="submit" id="add-book-button">
+                Add Book
+            </button>
+        </form>
+
+        <p id="admin-message" role="status" aria-live="polite"></p>
+
+    </div>
+
+    <div class="admin-panel">
+        <div class="admin-books-heading">
+
+            <h2>Manage Books</h2>
+
+            <button type="button" id="refresh-books">
+                Refresh Books
+            </button>
+
+        </div>
+
+
+        <div class="admin-table-container">
+            <table class="admin-books-table">
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Genre</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-books-list">
+
+                    <tr>
+                        <td colspan="6">
+                            Loading books...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const addBookForm = document.getElementById("add-book-form");
+
+    const booksList = document.getElementById("admin-books-list");
+
+    const adminMessage = document.getElementById("admin-message");
+
+
+    function showMessage(message, isError = false) {
+
+        adminMessage.textContent = message;
+
+        adminMessage.className = isError ? "error" : "success";
+
+    }
+
+    async function loadStatistics() {
+
+        try {
+
+            const response = await fetch("/api/dashboard");
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to load statistics.");
+            }
+
+            document.getElementById("total-books").textContent =
+                data.total_books;
+
+            document.getElementById("total-users").textContent =
+                data.total_users;
+
+            document.getElementById("total-borrowed").textContent =
+                data.total_borrowed;
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+    async function loadBooks() {
+
+        booksList.textContent = "Loading books...";
+
+        try {
+
+            const response = await fetch("/api/books");
+            const books = await response.json();
+
+            if (!response.ok) {
+                throw new Error("Unable to load books.");
+            }
+
+            booksList.replaceChildren();
+
+            if (books.length === 0) {
+
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+
+                cell.colSpan = 6;
+                cell.textContent = "No books available.";
+
+                row.appendChild(cell);
+                booksList.appendChild(row);
+
+                return;
+
+            }
+
+
+            books.forEach(book => {
+
+                const row = document.createElement("tr");
+
+                const bookValues = [
+                    book.id,
+                    book.title,
+                    book.author,
+                    book.subject,
+                    book.date
+                ];
+
+                bookValues.forEach(value => {
+
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+
+                });
+
+                const actionsCell = document.createElement("td");
+
+
+                const editButton = document.createElement("button");
+
+                editButton.type = "button";
+
+                editButton.textContent = "Edit";
+
+                editButton.addEventListener("click", () => {
+                    editBook(book);
+                });
+
+                const deleteButton = document.createElement("button");
+
+
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+                deleteButton.addEventListener("click", () => {
+                    deleteBook(book.id);
+                });
+
+
+                actionsCell.appendChild(editButton);
+                actionsCell.appendChild(deleteButton);
+                row.appendChild(actionsCell);
+                booksList.appendChild(row);
+
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    addBookForm.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+
+        const bookData = {
+
+            title: document.getElementById("book-title").value.trim(),
+            author: document.getElementById("book-author").value.trim(),
+            subject: document.getElementById("book-subject").value.trim(),
+            date: document.getElementById("book-date").value
+
+        };
+
+        try {
+
+            const response = await fetch("/api/books", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(bookData)
+            });
+
+
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error || "Failed to add book.");
+            }
+
+
+            showMessage(result.message || "Book added successfully!");
+
+            addBookForm.reset();
+            await loadBooks();
+            await loadStatistics();
+
+        } catch (error) {
+            showMessage(error.message, true);
+
+        }
+    });
+
+
+    async function editBook(book) {
+
+        const title = prompt("Enter book title:", book.title);
+
+        if (title === null) return;
+
+
+        const author = prompt("Enter author:", book.author);
+
+        if (author === null) return;
+
+
+        const subject = prompt("Enter genre:", book.subject);
+
+        if (subject === null) return;
+
+
+        const bookDate = prompt("Enter date (YYYY-MM-DD):", book.date);
+
+        if (bookDate === null) return;
+
+
+        const updatedBook = {
+
+            title: title.trim(),
+
+            author: author.trim(),
+
+            subject: subject.trim(),
+
+            date: bookDate.trim()
+
+        };
+
+
+        if (
+            !updatedBook.title ||
+            !updatedBook.author ||
+            !updatedBook.subject ||
+            !updatedBook.date
+        ) {
+
+            showMessage("All fields are required.", true);
+
+            return;
+
+        }
+
+
+        try {
+
+            const response = await fetch(`/api/books/${book.id}`, {
+
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(updatedBook)
+
+            });
+
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Failed to update book.");
+            }
+
+
+            showMessage(result.message || "Book updated successfully!");
+
+            await loadBooks();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // =====================================
+    // DELETE BOOK
+    // =====================================
+
+    async function deleteBook(bookId) {
+
+        const confirmation = confirm(
+            "Are you sure you want to delete this book?"
+        );
+
+        if (!confirmation) return;
+
+
+        try {
+
+            const response = await fetch(`/api/books/${bookId}`, {
+
+                method: "DELETE"
+
+            });
+
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Failed to delete book.");
+            }
+
+
+            showMessage(result.message || "Book deleted successfully!");
+
+            await loadBooks();
+
+            await loadStatistics();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // =====================================
+    // REFRESH BOOKS
+    // =====================================
+
+    document.getElementById("refresh-books").addEventListener(
+        "click",
+        () => {
+
+            loadBooks();
+
+            loadStatistics();
+
+        }
+    );
+
+
+    // =====================================
+    // INITIAL PAGE LOAD
+    // =====================================
+
+    loadBooks();
+
+    loadStatistics();
+
+});
+
+</script>
+
+{% endblock %}

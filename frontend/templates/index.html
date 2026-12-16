@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Bookhub{% endblock %}
+
+{% block body %}
+
+
+<section class="hero-section">
+
+    <div class="hero-content">
+        <p class="hero-subtitle">
+            WELCOME TO BOOKHUB
+        </p>
+        <h1>
+            Discover Your Next Favorite Book
+        </h1>
+        <p>
+            Explore a world of knowledge, stories, and imagination.
+            Find your next great read with Bookhub.
+        </p>
+        <a href="#books" class="explore-books-button">
+            Explore Books
+        </a>
+    </div>
+</section>
+
+
+
+<section class="books-section" id="books">
+    <div class="section-heading">
+        <p>OUR COLLECTION</p>
+        <h1>Explore Our Books</h1>
+        <span>
+            Discover books from different authors and genres.
+        </span>
+    </div>
+
+    <div class="books-container">
+        {% for book in books %}
+            <div class="book-card">
+                <div class="book-card-content">
+                    <p class="book-genre">
+                        {{ book.subject }}
+                    </p>
+                    <h2>
+                        {{ book.title }}
+                    </h2>
+                    <p>
+                        <strong>Author:</strong>
+                        {{ book.author }}
+                    </p>
+                    <p>
+                        <strong>Date:</strong>
+                        {{ book.date }}
+                    </p>
+                </div>
+
+                {% if session.get('role') == 'user' %}
+                    <form
+                        action="{{ url_for('borrow_book', book_id=book.id) }}"
+                        method="POST">
+                        <button type="submit" class="borrow-button">
+                            Borrow Book
+                        </button>
+                    </form>
+
+
+                {% elif not session.get('user_id') %}
+
+                    <a href="{{ url_for('login') }}"
+                       class="borrow-button">
+                        Log in to Borrow
+                    </a>
+
+                {% else %}
+                    <p class="owner-notice">
+                        Owner Account
+                    </p>
+                {% endif %}
+
+            </div>
+
+        {% else %}
+            <div class="empty-books">
+                <h2>No Books Available Yet</h2>
+                <p>
+                    Our collection is waiting for its first books!
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="about-section" id="about">
+    <div class="about-content">
+
+        <p>ABOUT US</p>
+
+        <h1>Making Reading Easier</h1>
+        <p>
+            Bookhub is a library management platform designed to make
+            discovering and managing books easier.
+
+            Browse our collection, explore different genres,
+            and enjoy a convenient library experience.
+        </p>
+    </div>
+</section>
+
+{% endblock %}

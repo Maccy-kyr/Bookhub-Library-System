@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Bookhub{% endblock %}</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap"
+          rel="stylesheet">
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+
+        <!-- LOGO -->
+        <div class="logo">
+            <a href="{{ url_for('home') }}">
+                <h1>Book<i>hub</i></h1>
+            </a>
+        </div>
+
+
+        <!-- MOBILE MENU BUTTON -->
+        <button
+            type="button"
+            class="drop-down-button"
+            id="drop-down-button"
+            aria-label="Toggle navigation"
+            aria-expanded="false">
+
+            ☰
+
+        </button>
+
+
+        <!-- NAVIGATION LINKS -->
+        <nav class="nav-buttons" id="nav-buttons">
+
+            <a href="{{ url_for('home') }}">
+                HOME
+            </a>
+
+            <a href="{{ url_for('home') }}#books">
+                BOOKS
+            </a>
+
+            <a href="{{ url_for('home') }}#about">
+                ABOUT US
+            </a>
+
+
+            <!-- LOGGED-IN USERS -->
+            {% if session.get('user_id') %}
+
+                {% if session.get('role') == 'owner' %}
+
+                    <a href="{{ url_for('admin') }}">
+                        DASHBOARD
+                    </a>
+
+                {% else %}
+
+                    <a href="{{ url_for('user_dashboard') }}">
+                        MY DASHBOARD
+                    </a>
+
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}">
+                    LOG OUT
+                </a>
+
+
+            <!-- GUEST USERS -->
+            {% else %}
+
+                <a href="{{ url_for('login') }}">
+                    LOG IN
+                </a>
+
+                <a href="{{ url_for('register') }}">
+                    SIGN UP
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <main>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+
+        <!-- PAGE CONTENT -->
+        {% block body %}
+
+        {% endblock %}
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <p>
+            &copy; 2026 - CHAPPIE GROUP
+        </p>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+
+</html>
